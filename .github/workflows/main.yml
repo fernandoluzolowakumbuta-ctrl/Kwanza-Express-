@@ -6,6 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Obter projeto
         uses: actions/checkout@v4
@@ -18,27 +19,45 @@ jobs:
 
       - name: Preparar Android SDK
         uses: android-actions/setup-android@v4
-
-      - name: Instalar ferramentas
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          wget https://services.gradle.org/distributions/gradle-8.7-bin.zip
-          unzip gradle-8.7-bin.zip
+        with:
+          cmdline-tools-version: '15859902'
+          accept-android-sdk-licenses: true
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Extrair projeto
         run: |
-          mkdir projeto
-          unzip -q *.zip -d projeto
-          find projeto -name settings.gradle -o -name settings.gradle.kts
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' | head -1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Não foi encontrado o ficheiro ZIP."
+            exit 1
+          fi
+
+          mkdir -p projeto
+          unzip -q "$ZIP_FILE" -d projeto
+
+          SETTINGS=$(find projeto -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -1)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "Não foi encontrado settings.gradle."
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Construir APK
         run: |
-          ROOT=$(find projeto -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)
-          cd "$ROOT"
-          ../gradle-8.7/bin/gradle assembleDebug
+          cd "$PROJECT_DIR"
+          gradle --no-daemon assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: Kwanza-Express-APK
           path: projeto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
