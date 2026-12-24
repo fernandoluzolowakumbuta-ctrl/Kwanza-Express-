@@ -1,0 +1,44 @@
+name: Construir Kwanza Express APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter projeto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar ferramentas
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          wget https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip gradle-8.7-bin.zip
+
+      - name: Extrair projeto
+        run: |
+          mkdir projeto
+          unzip -q *.zip -d projeto
+          find projeto -name settings.gradle -o -name settings.gradle.kts
+
+      - name: Construir APK
+        run: |
+          ROOT=$(find projeto -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)
+          cd "$ROOT"
+          ../gradle-8.7/bin/gradle assembleDebug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kwanza-Express-APK
+          path: projeto/**/build/outputs/apk/debug/*.apk
