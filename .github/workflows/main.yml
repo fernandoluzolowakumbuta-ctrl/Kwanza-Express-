@@ -11,9 +11,12 @@ jobs:
       - name: Obter projeto
         uses: actions/checkout@v4
 
-      - name: Preparar Java
-        uses: actions/setup-java@v4
-        with:
+      - name: Preparar Android SDK
+  uses: android-actions/setup-android@v4
+  with:
+    packages: 'platform-tools'
+        
+        
           distribution: temurin
           java-version: '17'
 
